@@ -118,15 +118,11 @@ Therefore $\Delta S = K_{i} (\theta + \omega T) \Delta t$ where T is the predict
 Expanding the above equation:
 $$\Delta S = K_{i} \theta \Delta t + K_{i} \omega T \Delta t$$
 
-$$
-S(t)=S(0)+K_i\int_0^t\theta(\tau)d\tau
-+K_iT[\theta(t)-\theta(0)]
-$$
+$S(t)=S(0)+K_{i}\int_0^t\theta(\tau)d\tau + K_{i}T[\theta(t)-\theta(0)]$
 
 Since angular velocity is the derivative of angular position:
 $$
-\int_0^t\omega(\tau)d\tau
-=\theta(t)-\theta(0)
+\int_{0}^t\omega(\tau)d\tau =\theta(t)-\theta(0)
 $$
 
 The resulting controller has a proportional and an integral component, with an effective proportional gain of:
