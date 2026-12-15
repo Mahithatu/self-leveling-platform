@@ -98,10 +98,10 @@ Introducing the control interval $\Delta t$:
 
 $$K_{i} = \frac K {\Delta t}$$
 
-For an incremental gain of 0.2 and a control interval of 200 milliseconds: 
-$$
-K_i=\frac{0.2}{0.2}=1.0
-$$
+For an incremental gain of 0.2 and a control interval of 200 milliseconds
+
+$$K_{i} = \frac{0.2}{0.2} = 1.0$$
+
 
 The resulting time-dependent controller equation is:
 
@@ -121,19 +121,13 @@ $$\Delta S = K_{i} \theta \Delta t + K_{i} \omega T \Delta t$$
 $S(t)=S(0)+K_{i}\int_0^t\theta(\tau)d\tau + K_{i}T[\theta(t)-\theta(0)]$
 
 Since angular velocity is the derivative of angular position:
-$$
-\int_{0}^t\omega(\tau)d\tau =\theta(t)-\theta(0)
-$$
+$$\int_{0}^t\omega(\tau)d\tau =\theta(t)-\theta(0)$$
 
 The resulting controller has a proportional and an integral component, with an effective proportional gain of:
-$$
-\boxed{K_p=K_iT}
-$$
+$$\boxed{K_p=K_iT}$$
 
 In this experiment:
-$$
-K_p=1.0\times0.2=0.2
-$$
+$$K_p=1.0\times0.2=0.2$$
 
 Although angular velocity was introduced into the incremental correction equation, integrating that velocity produces a proportional angle term.
 The controller is therefore closely related to PI (Proportional-Integral) controller.
@@ -162,9 +156,7 @@ The following experiments were conducted with various controller configurations.
 ### Stability Analysis of the Proportional Controller
 
 Using the experimentally derived relationship between servo position and platform tilt:
-$$
-\theta_{n+1}=\theta_{base}-0.857(S_n-S_0)
-$$
+$$\theta_{n+1}=\theta_{base}-0.857(S_n-S_0)$$
 
 Substituting the proportional controller equation:
 
