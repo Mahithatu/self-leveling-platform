@@ -14,8 +14,8 @@ Based on the experimental observations, a PI controller was selected as the fina
 
 ## Hardware components
 
-1. Arduino UNO
-2. MPU6050 (Gy-521 3 Axis Analog Gyro Sensors+ 3 Axis Accelerometer Module)
+1. Arduino Nano
+2. MPU6050 (GY-521 six-axis IMU module with a three-axis gyroscope and a three-axis accelerometer)
 3. Servo Motor
 4. Mechanical assembly
 
@@ -57,7 +57,7 @@ This established a reliable foundation for the subsequent implementation and exp
 
 ## System modeling — Experimentally deriving the relationship between servo angle and platform tilt.
 
-The servo motor was rotated to vaious angle programmatically and the MPU X angle was measured. 
+The servo motor was programmatically rotated to various angles and the MPU X angle was measured. 
 
 | Servo position| Measured X-angle |
 | :--- | :---: |
@@ -73,6 +73,8 @@ Slope = $\frac {−24.63 - 26.80} {120 - 60} \approx$ -0.857
 
 $ \theta = \theta_{base} - 0.857(S-S_{0}) $
 
+This approximate linear model neglects the small calibration offset at the neutral servo position and assumes that the servo reaches its commanded position before the next measurement.
+
 ## Controller implementation — P, I, PI and PID.
 
 My first experiment was to rotate the motor in proportion to the tilt of the MPU6050
@@ -82,7 +84,11 @@ $$ S_{new} = S_{current} - K e$$
 
 $$ S_{new} = S_{current} + K \theta_{measured}$$
 
-My initial thought was to experiment 1.167 ( 1/0.857) as the $K_{p}$ value, since the slope is -0.857.  But with that value the the system did not reach steady state and was oscillating heavily. 1.167 will work only in an ideal condition where the calculated gain corrects the entire error in a single iteration. I tried with various values and 0.2 gave the least oscillations.
+My initial approach was to experiment with an incremental correction gain of 1.167 (1/0.857), derived from the experimentally measured slope of −0.857.
+
+The intuition was that this gain would correct the entire measured tilt in a single iteration under ideal conditions. However, the physical system exhibited significant oscillations and failed to stabilize.
+
+After experimenting with different gain values, an incremental gain of 0.2, combined with a control interval of 200 milliseconds, produced a more stable response.
 
 The current equation $S_{n} = S_{n-1} + K \theta_{n}$ . Expanding the incremental correction equation over multiple iterations gives: $$S_{n} = S_{0} + K \sum_{i=1}^n\theta_{i}$$
 
@@ -99,17 +105,42 @@ $$
 
 The resulting time-dependent controller equation is:
 
-$$ S_{new} = S_{current} + K_{i}  \theta {\Delta t}$$
+$$ S_{new} = S_{current} + K_{i}  \theta_{new} {\Delta t}$$
 
-As the platform is continously moving the predicted tilt will be $\theta_{current} + \omega \Delta t $
-Therefore $\Delta S = K_{i} (\theta + \omega T) \Delta t$
+As the platform is continuously moving the predicted tilt will be $\theta_{current} + \omega T $
+Therefore $\Delta S = K_{i} (\theta + \omega T) \Delta t$ where T is the prediction horizon.
+
 | Component| Purpose |
 | :--- | :---: |
 | $K_{i} \theta \Delta t$	     | Correct the existing tilt |
 |  $K_{i}  \omega T \Delta t$	 | Adjust the correction based on angular velocity	|
 
+Expanding the above equation:
+$$\Delta S = K_{i} \theta \Delta t + K_{i} \omega T \Delta t$$
+
+$$
+S(t)=S(0)+K_i\int_0^t\theta(\tau)d\tau
++K_iT[\theta(t)-\theta(0)]
+$$
+
+Since angular velocity is the derivative of angular position:
+$$
+\int_0^t\omega(\tau)d\tau
+=\theta(t)-\theta(0)
+$$
+
+The resulting controller has a proportional and an integral component, with an effective proportional gain of:
+$$
+\boxed{K_p=K_iT}
+$$
+
+In this experiment:
+$$
+K_p=1.0\times0.2=0.2
+$$
+
 Although angular velocity was introduced into the incremental correction equation, integrating that velocity produces a proportional angle term.
-The controller is therefore closely related to PI (Proportional Integral)Controller.
+The controller is therefore closely related to PI (Proportional-Integral) controller.
 
 The next step was to introduce the derivative component
 ```
@@ -123,7 +154,7 @@ The next step was to introduce the derivative component
 ```
 
 ## Experimental results — Graphs, CSV data and performance comparison.
-The following experiments were conducted with various controller configuration.
+The following experiments were conducted with various controller configurations.
 
 | Controller| $K_{p}$ | $K_{i}$ | $K_{d}$ |
 | :--- | :---: |:--- | :---: |
@@ -187,7 +218,7 @@ Experimentally, the platform stabilized at approximately −11° with a proporti
 
 These observations are consistent with the theoretical model. However, the derived stability boundary is an approximation that assumes instantaneous servo response and excludes actuator saturation, mechanical dynamics and sensor noise.
 
-With $K_{p}$ was set to 0.2 , the platform did not return to horizontal.
+When $K_{p}$ was set to 0.2 , the platform did not return to horizontal.
 S = 90 + 0.2 * 20 = 94&deg;
 Since the slope is -0.857, if $\theta$ is the remaining tilt then
 
@@ -197,18 +228,31 @@ $\theta = \frac {20} {1+0.857K_{p}}$
 
 For $K_{p}$ = 0.2,   $\theta$ = 17.07
 
-The platform moved only 2.93&deg; which was barely noticeable.
+The theoretical steady-state correction was only 2.93°, leaving a residual tilt of approximately 17.07°. This explains why the platform exhibited very little correction at this proportional gain.
 
 
-In the I controller the $K_{i}$ was set to 1.0, the platform reached steady state in ~16 seconds, but it has oscillated little bit around the steady state.
+In the I controller the $K_{i}$ was set to 1.0, the platform reached steady state in ~16 seconds, but it exhibited mild oscillations around the equilibrium.
 
 In the PI Controller the values were $K_{p}$ = 0.2 , $K_{i}$ = 1.0 and $K_{d}$ = 0. It reached steady state in ~5 seconds and it was smoother.
 
 For the PID controller, the values were $K_{p}$ = 0.2 , $K_{i}$ = 1.0.
-With $K_{d}$ set to 1 / 0.5 it was hugely oscillating. With a value of 0.01 it was not steady when the platform stationary. When the value was set to 0.1 it took approxinmately 3.62 seconds from peak disturbance to a sustained tolerance band.
+With $K_{d}$ set to 1 or 0.5 it exhibited significant oscillations. With a value of 0.01 it was not steady when the platform was stationary. When the value was set to 0.1 it took approximately 3.62 seconds from peak disturbance to a sustained tolerance band.
 
-![Comparsion of various controllers](images/controller_comparison.png)
+![Comparison of various controllers](images/controller_comparison.png)
 
+|Controller|	Kp|	Ki	|Kd|	Observed behavior|
+| :--- | :---: |:--- | :---: |:---: |
+P|	0.2|	0|	0|	Significant steady-state error|
+P|	1.167|	0|	0|	Residual tilt of −11°|
+P|	1.5|	0|	0|	Large oscillations|
+I|	0|	1|	0|	Settling in ~16 s|
+PI|	0.2|	1|	0|	Smooth response, settling in ~5 s|
+PID|	0.2|	1|	0.01|	Steady-state oscillations|
+PID|	0.2|	1|	0.1|	Mild oscillations|
+PID|	0.2	|1|	0.5|	Large oscillations|
+PID|	0.2|	1|	1.0|	Large oscillations|
+
+Since disturbances were applied manually, the initial tilt magnitudes and disturbance profiles varied between experiments. The results therefore represent an exploratory comparison rather than a strictly controlled performance benchmark.
 
 ## Final design decision — Why PI was sufficient.
 
