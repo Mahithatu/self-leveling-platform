@@ -71,7 +71,7 @@ Please note that the neutral angle is 90&deg; Increasing servo angle decreases M
 
 Slope = $\frac {−24.63 - 26.80} {120 - 60} \approx$ -0.857
 
-$ \theta = \theta_{base} - 0.857(S-S_{0}) $
+$\theta = \theta_{base} - 0.857(S-S_{0})$
 
 This approximate linear model neglects the small calibration offset at the neutral servo position and assumes that the servo reaches its commanded position before the next measurement.
 
