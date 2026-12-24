@@ -202,11 +202,11 @@ $$
 
 The negative multiplier explains the alternating deviations around equilibrium, while its magnitude determines whether the oscillations decay or grow.
 
-Experimentally, the platform stabilized at approximately −11° with a proportional gain of 1.167, whereas increasing the gain to 1.5 resulted in sustained oscillations.
+Experimentally, the platform stabilized at approximately −11° with a proportional gain of 1.167,when tilted 20&deg; whereas increasing the gain to 1.5 resulted in sustained oscillations.
 
 These observations are consistent with the theoretical model. However, the derived stability boundary is an approximation that assumes instantaneous servo response and excludes actuator saturation, mechanical dynamics and sensor noise.
 
-When $K_{p}$ was set to 0.2 , the platform did not return to horizontal.
+When $K_{p}$ was set to 0.2, and tilt was 20&deg; the platform did not return to horizontal.
 S = 90 + 0.2 * 20 = 94&deg;
 Since the slope is -0.857, if $\theta$ is the remaining tilt then
 
