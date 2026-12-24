@@ -1,66 +1,83 @@
 import pandas as pd
 import matplotlib.pyplot as plt
-import csv
+
 
 def load_data(filename):
     df = pd.read_csv(
         filename,
-        quoting=csv.QUOTE_NONE,
+        header=None,
         encoding="utf-8-sig"
-    )
+    )[0].str.split(",", expand=True)
 
-    df.columns = df.columns.str.strip('" ')
+    df = df.iloc[1:].apply(
+        pd.to_numeric, errors="coerce"
+    ).dropna()
 
-    for col in df.columns:
-        df[col] = pd.to_numeric(
-            df[col].astype(str).str.strip('" '),
-            errors="coerce"
-        )
+    df.columns = [
+        "Time",
+        "Tilt",
+        "AngularVelocity",
+        "ServoPosition"
+    ]
 
-    df = df.dropna(subset=["Time", "Tilt"]).copy()
+    # Identify maximum absolute tilt
+    peak_idx = df["Tilt"].abs().idxmax()
+    peak_time = df.loc[peak_idx, "Time"]
 
-    # Convert milliseconds to seconds
-    df["Time"] = (df["Time"] - df["Time"].iloc[0]) / 1000
+    # Align peak disturbance at t = 0
+    df["AlignedTime"] = (
+        df["Time"] - peak_time
+    ) / 1000
 
     return df
 
 
-pid = load_data("../experiments/pid_controller.csv")
-pi = load_data("../experiments/pi_controller.csv")
-i = load_data("../experiments/i_controller.csv")
+controllers = {
+    "I": "../experiments/i_controller.csv",
+    "PI": "../experiments/pi_controller.csv",
+    "PID": "../experiments/pid_controller.csv"
+}
 
-plt.figure(figsize=(12, 6))
+plt.figure(figsize=(10, 6))
 
-plt.plot(pid["Time"], pid["Tilt"],
-         label="PID (Kp=0.2, Ki=1, Kd=0.1)",
-         linewidth=1.8)
+for label, filename in controllers.items():
+    df = load_data(filename)
 
-plt.plot(pi["Time"], pi["Tilt"],
-         label="PI (Kp=0.2, Ki=1, Kd=0)",
-         linewidth=1.8)
+    peak = df.loc[
+        df["Tilt"].abs().idxmax(), "Tilt"
+    ]
 
-plt.plot(i["Time"], i["Tilt"],
-         label="I (Kp=0, Ki=1, Kd=0)",
-         linewidth=1.8)
+    plt.plot(
+        df["AlignedTime"],
+        df["Tilt"],
+        label=f"{label} (peak {peak:.1f}°)",
+        linewidth=2
+    )
 
-# Target equilibrium
-plt.axhline(y=0, linestyle="--", color="black",
-            linewidth=1, label="Target equilibrium")
+plt.axhspan(
+    -1, 1,
+    color="gray",
+    alpha=0.15,
+    label="±1° tolerance"
+)
 
-# Acceptable tolerance band
-plt.axhspan(-1, 1, color="gray", alpha=0.12,
-            label="±1° tolerance")
+plt.axvline(0, linestyle="--", color="gray")
+plt.axhline(0, color="gray", linewidth=0.8)
 
-plt.xlabel("Time (seconds)")
+plt.xlim(left=-1)
+
+plt.xlabel("Time relative to peak disturbance (s)")
 plt.ylabel("Platform tilt (degrees)")
-plt.title("Comparative Analysis of I, PI and PID Controllers")
+plt.title("ZeroTilt: Controller Response Comparison")
 
 plt.legend()
-plt.grid(True, alpha=0.25)
+plt.grid(alpha=0.2)
 plt.tight_layout()
 
-# High-resolution image for GitHub and Medium
-plt.savefig("../controller_comparison.png",
-            dpi=300, bbox_inches="tight")
+plt.savefig(
+    "controller_comparison.png",
+    dpi=300,
+    bbox_inches="tight"
+)
 
 plt.show()
