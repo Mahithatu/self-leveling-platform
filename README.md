@@ -22,7 +22,7 @@ Based on the experimental observations, a PI controller was selected as the fina
 ## System architecture 
 
 ### Circuit diagram
-![Circuit Diagram](images/circuit_diagram.svg)
+![Circuit Diagram](images/circuit_diagram.png)
 
 ### Hardware Assembly
 
