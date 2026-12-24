@@ -226,7 +226,7 @@ In the PI Controller the values were $K_{p}$ = 0.2 , $K_{i}$ = 1.0 and $K_{d}$ =
 For the PID controller, the values were $K_{p}$ = 0.2 , $K_{i}$ = 1.0.
 With $K_{d}$ set to 1 or 0.5 it exhibited significant oscillations. With a value of 0.01 it was not steady when the platform was stationary. When the value was set to 0.1 it took approximately 3.62 seconds from peak disturbance to a sustained tolerance band.
 
-![Comparison of various controllers](images/controller_comparison.png)
+![Comparison of various controllers](images/controller_comparison1.png)
 
 |Controller|	Kp|	Ki	|Kd|	Observed behavior|
 | :--- | :---: |:--- | :---: |:---: |
